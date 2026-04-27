@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>URL 萬能工具箱 - 淨化、縮短、安全檢測</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap');
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #f0f4f8;
+        }
+        .glass-morphism {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .fade-in {
+            animation: fadeIn 0.4s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .loading-shimmer {
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+        }
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        .btn-hover {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-hover:active {
+            transform: scale(0.96);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div class="max-w-2xl w-full">
+        <!-- 標題區 -->
+        <div class="flex justify-between items-start mb-8">
+            <div class="text-left">
+                <h1 class="text-3xl font-bold text-slate-800 mb-2">
+                    <i class="fa-solid fa-toolbox text-blue-600 mr-2"></i>URL 萬能工具箱
+                </h1>
+                <p class="text-slate-500 text-sm">提供網址淨化、縮短與 AI 安全檢測 (穩定版)</p>
+            </div>
+            <button id="settingsBtn" class="p-2 text-slate-400 hover:text-blue-600 transition-colors">
+                <i class="fa-solid fa-gear text-xl"></i>
+            </button>
+        </div>
+
+        <!-- 主要介面 -->
+        <div class="glass-morphism rounded-3xl shadow-2xl p-6 md:p-8 border border-white">
+            <div class="space-y-6">
+                <!-- 輸入區 -->
+                <div>
+                    <label for="inputUrl" class="block text-sm font-medium text-slate-700 mb-2">請貼上網址或含有網址的內容：</label>
+                    <textarea id="inputUrl" rows="4" 
+                        class="w-full p-4 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all placeholder:text-slate-400 bg-white/50"
+                        placeholder="在此貼上連結..."></textarea>
+                </div>
+
+                <!-- 功能按鈕 -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <button id="cleanBtn" class="btn-hover bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-2xl shadow-lg flex flex-col items-center justify-center gap-1">
+                        <i class="fa-solid fa-broom"></i>
+                        <span class="text-sm">淨化網址</span>
+                    </button>
+                    <button id="shortenBtn" class="btn-hover bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-2xl shadow-lg flex flex-col items-center justify-center gap-1">
+                        <i class="fa-solid fa-compress"></i>
+                        <span class="text-sm">縮短網址</span>
+                    </button>
+                    <button id="checkSafetyBtn" class="btn-hover bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-2xl shadow-lg flex flex-col items-center justify-center gap-1">
+                        <i class="fa-solid fa-magnifying-glass-shield"></i>
+                        <span class="text-sm">安全檢測</span>
+                    </button>
+                </div>
+
+                <!-- 載入狀態 -->
+                <div id="loadingState" class="hidden space-y-3">
+                    <div class="h-4 w-3/4 loading-shimmer rounded mx-auto"></div>
+                    <p id="loadingText" class="text-center text-xs text-slate-400 font-medium">正在處理中...</p>
+                </div>
+
+                <!-- 結果顯示區 -->
+                <div id="resultArea" class="hidden fade-in space-y-4">
+                    <div id="urlSection" class="hidden bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                        <div class="flex justify-between items-center mb-2">
+                            <span id="resultLabel" class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">處理結果</span>
+                        </div>
+                        <p id="outputUrl" class="text-slate-800 break-all font-mono text-sm mb-4 p-3 bg-slate-50 rounded-lg border border-slate-100"></p>
+                        <button id="copyBtn" class="w-full bg-slate-800 text-white py-2.5 rounded-xl hover:bg-slate-900 flex items-center justify-center gap-2 text-sm font-medium transition-colors">
+                            <i class="fa-regular fa-copy"></i> 複製結果
+                        </button>
+                    </div>
+
+                    <div id="safetySection" class="hidden rounded-2xl p-5 border transition-all duration-500">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div id="safetyIcon" class="text-2xl"></div>
+                            <h3 id="safetyTitle" class="font-bold text-lg text-slate-800"></h3>
+                        </div>
+                        <div id="safetyDetails" class="text-sm leading-relaxed text-slate-700"></div>
+                    </div>
+                </div>
+
+                <div id="toast" class="hidden fixed bottom-10 left-1/2 -translate-x-1/2 bg-slate-800/90 backdrop-blur text-white px-6 py-3 rounded-full shadow-2xl z-50 text-sm">
+                    已完成！
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 設定 Modal -->
+    <div id="settingsModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 w-full max-w-md shadow-2xl fade-in">
+            <h2 class="text-xl font-bold mb-4 flex items-center gap-2 text-slate-800">
+                <i class="fa-solid fa-key text-blue-500"></i> API 設定
+            </h2>
+            <p class="text-sm text-slate-500 mb-4">
+                請輸入您的 Gemini API Key 以使用安全檢測功能。
+            </p>
+            <input type="password" id="apiKeyInput" 
+                class="w-full p-3 border border-slate-200 rounded-xl mb-4 focus:ring-2 focus:ring-blue-500 outline-none"
+                placeholder="在此貼上 API Key...">
+            <div class="flex gap-2">
+                <button id="saveKeyBtn" class="flex-1 bg-blue-600 text-white py-2.5 rounded-xl font-bold hover:bg-blue-700 transition-colors">儲存</button>
+                <button id="closeSettingsBtn" class="flex-1 bg-slate-100 text-slate-600 py-2.5 rounded-xl font-bold hover:bg-slate-200 transition-colors">關閉</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const inputUrl = document.getElementById('inputUrl');
+        const cleanBtn = document.getElementById('cleanBtn');
+        const shortenBtn = document.getElementById('shortenBtn');
+        const checkSafetyBtn = document.getElementById('checkSafetyBtn');
+        const resultArea = document.getElementById('resultArea');
+        const urlSection = document.getElementById('urlSection');
+        const safetySection = document.getElementById('safetySection');
+        const loadingState = document.getElementById('loadingState');
+        const loadingText = document.getElementById('loadingText');
+        const outputUrl = document.getElementById('outputUrl');
+        const safetyIcon = document.getElementById('safetyIcon');
+        const safetyTitle = document.getElementById('safetyTitle');
+        const safetyDetails = document.getElementById('safetyDetails');
+        const toast = document.getElementById('toast');
+        const resultLabel = document.getElementById('resultLabel');
+        
+        const settingsBtn = document.getElementById('settingsBtn');
+        const settingsModal = document.getElementById('settingsModal');
+        const apiKeyInput = document.getElementById('apiKeyInput');
+        const saveKeyBtn = document.getElementById('saveKeyBtn');
+        const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+
+        const JUNK_PARAMS = ['utm_source', 'utm_medium', 'utm_campaign', 'fbclid', 'gclid', 'msclkid', 'twclid', 'ref', 'spm'];
+
+        let savedApiKey = localStorage.getItem('gemini_api_key') || "";
+        apiKeyInput.value = savedApiKey;
+
+        function showToast(msg) {
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 2000);
+        }
+
+        function extractUrl(text) {
+            const urlMatch = text.match(/(https?:\/\/[^\s]+)/g);
+            return urlMatch ? urlMatch[0] : null;
+        }
+
+        function cleanUrlLogic(targetUrl) {
+            try {
+                const url = new URL(targetUrl);
+                const params = new URLSearchParams(url.search);
+                const keysToDelete = [];
+                for (const key of params.keys()) {
+                    if (JUNK_PARAMS.some(junk => key.toLowerCase().startsWith(junk))) keysToDelete.push(key);
+                }
+                keysToDelete.forEach(key => params.delete(key));
+                url.search = params.toString();
+                return url.toString();
+            } catch (e) { return targetUrl; }
+        }
+
+        settingsBtn.onclick = () => settingsModal.classList.remove('hidden');
+        closeSettingsBtn.onclick = () => settingsModal.classList.add('hidden');
+        saveKeyBtn.onclick = () => {
+            savedApiKey = apiKeyInput.value.trim();
+            localStorage.setItem('gemini_api_key', savedApiKey);
+            showToast('金鑰已儲存');
+            settingsModal.classList.add('hidden');
+        };
+
+        cleanBtn.onclick = () => {
+            const url = extractUrl(inputUrl.value);
+            if (!url) return showToast('找不到網址');
+            outputUrl.textContent = cleanUrlLogic(url);
+            resultLabel.textContent = "淨化結果";
+            urlSection.classList.remove('hidden');
+            safetySection.classList.add('hidden');
+            resultArea.classList.remove('hidden');
+            showToast('淨化完成');
+        };
+
+        // --- 核心更新：縮短網址（具備備援機制） ---
+        shortenBtn.onclick = async () => {
+            const url = extractUrl(inputUrl.value);
+            if (!url) return showToast('找不到網址');
+            
+            loadingState.classList.remove('hidden');
+            loadingText.textContent = "正在連線縮網址伺服器...";
+            resultArea.classList.add('hidden');
+
+            const cleanedUrl = cleanUrlLogic(url);
+            const encodedUrl = encodeURIComponent(cleanedUrl);
+
+            // 定義多個備用方案
+            const plans = [
+                { 
+                    name: 'TinyURL (Proxy 1)',
+                    url: `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://tinyurl.com/api-create.php?url=${cleanedUrl}`)}`,
+                    type: 'text'
+                },
+                { 
+                    name: 'is.gd (Proxy 2)',
+                    url: `https://corsproxy.io/?${encodeURIComponent(`https://is.gd/create.php?format=json&url=${cleanedUrl}`)}`,
+                    type: 'json'
+                }
+            ];
+
+            let success = false;
+
+            for (const plan of plans) {
+                try {
+                    loadingText.textContent = `嘗試使用 ${plan.name}...`;
+                    const response = await fetch(plan.url);
+                    if (!response.ok) throw new Error('連線失敗');
+
+                    if (plan.type === 'text') {
+                        const shortUrl = await response.text();
+                        if (shortUrl.includes('http')) {
+                            outputUrl.textContent = shortUrl;
+                            success = true;
+                            break;
+                        }
+                    } else {
+                        const data = await response.json();
+                        if (data.shorturl) {
+                            outputUrl.textContent = data.shorturl;
+                            success = true;
+                            break;
+                        }
+                    }
+                } catch (e) {
+                    console.warn(`${plan.name} 失敗，嘗試下一個...`);
+                }
+            }
+
+            if (success) {
+                resultLabel.textContent = "縮短結果";
+                urlSection.classList.remove('hidden');
+                safetySection.classList.add('hidden');
+                resultArea.classList.remove('hidden');
+                showToast('縮短成功');
+            } else {
+                showToast('所有伺服器暫時忙碌，請稍後再試');
+            }
+            loadingState.classList.add('hidden');
+        };
+
+        checkSafetyBtn.onclick = async () => {
+            if (!savedApiKey) {
+                settingsModal.classList.remove('hidden');
+                return showToast('請先設定 API 金鑰');
+            }
+            const url = extractUrl(inputUrl.value);
+            if (!url) return showToast('找不到網址');
+
+            loadingState.classList.remove('hidden');
+            loadingText.textContent = "AI 專家分析中...";
+            resultArea.classList.add('hidden');
+
+            try {
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${savedApiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: `分析網址安全性：${url}\n上下文：${inputUrl.value}` }] }],
+                        generationConfig: { 
+                            responseMimeType: "application/json", 
+                            responseSchema: {
+                                type: "OBJECT",
+                                properties: {
+                                    risk_level: { type: "string", enum: ["Low", "High"] },
+                                    title: { type: "string" },
+                                    analysis: { type: "string" }
+                                },
+                                required: ["risk_level", "title", "analysis"]
+                            }
+                        }
+                    })
+                });
+
+                if (!res.ok) throw new Error('API Key 可能無效或已達限額');
+
+                const result = await res.json();
+                const data = JSON.parse(result.candidates[0].content.parts[0].text);
+                
+                safetySection.classList.remove('hidden');
+                safetyTitle.textContent = data.title;
+                safetyDetails.textContent = data.analysis;
+                
+                if (data.risk_level === 'High') {
+                    safetySection.className = 'fade-in rounded-2xl p-5 border bg-red-50 border-red-200 text-red-900';
+                    safetyIcon.innerHTML = '🚫';
+                } else {
+                    safetySection.className = 'fade-in rounded-2xl p-5 border bg-emerald-50 border-emerald-200 text-emerald-900';
+                    safetyIcon.innerHTML = '✅';
+                }
+                urlSection.classList.add('hidden');
+                resultArea.classList.remove('hidden');
+                showToast('分析完成');
+            } catch (e) {
+                showToast('檢測失敗：' + e.message);
+            } finally {
+                loadingState.classList.add('hidden');
+            }
+        };
+
+        document.getElementById('copyBtn').onclick = () => {
+            const val = outputUrl.textContent;
+            const el = document.createElement('textarea');
+            el.value = val;
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+            showToast('已複製到剪貼簿');
+        };
+    </script>
+</body>
+</html>
